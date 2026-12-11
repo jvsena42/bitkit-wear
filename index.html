@@ -61,6 +61,8 @@ p{margin:0}
 .clock a b{color:var(--ink);font-variant-numeric:tabular-nums}
 .clock a:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 .clock a.on{background:var(--ink);color:var(--bg)}
+/* centred when the row fits; auto margins collapse to 0 once it scrolls, so nothing is cut off */
+.clock a:first-child{margin-left:auto}.clock a:last-child{margin-right:auto}
 .ch,#you{scroll-margin-top:96px}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 .clock a.on b{color:var(--bg)}
