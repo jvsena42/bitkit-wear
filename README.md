@@ -1,4 +1,4 @@
-# Bitkit on Wear OS
+# Bitkit on the wrist
 
 Landing page for the Bitkit Wear OS test build (the "Bitkit Watch" vibe): one beach day in El Salvador, paid from the watch while the phone stays at the hotel.
 
