@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitkit on Wear OS</title>
+<meta name="claude:search" content="An illustrated scroll story for the Bitkit Wear OS test build: one day on an El Salvador beach where the phone stays in the hotel room and every bitcoin payment happens from a watch. Animated drawn scenes of a wrist with the watch at a hotel, a beach café, a surf rental, a sunset and back at night, then setup steps, test notes and a feedback link.">
+<meta name="description" content="Sofía left her phone at the hotel. A beach day in El Salvador paid in bitcoin from a Wear OS watch with Bitkit. Team testing build.">
+<meta property="og:title" content="Bitkit on Wear OS">
+<meta property="og:description" content="Sofía left her phone at the hotel. A beach day paid from the watch.">
+<meta property="og:image" content="img/sent.png">
+<link rel="icon" href="img/bitkit.svg">
+<style>
+/* VOICE occasion: an easy beach day told like a picture book, honest about the test
+   IDEA a travel diary of one day, each page a time of day; the sky moves from dawn to night as you scroll
+   PICTURE a drawn scene per moment with Sofía's wrist and the watch in it, doing the thing the text says
+   COLOUR sand and sea lead, Bitkit orange is the sun, watch purple marks money moving; bands follow the hour
+   TYPE Inter Tight (Bitkit's face) 700 for titles and times, 400 for text
+   LAYOUT laptop: full-bleed scenes with the diary card in the quiet top-left sky; phone: scene, then card */
+@font-face{font-family:"Inter Tight";src:url(fonts/inter_tight_regular.ttf) format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Inter Tight";src:url(fonts/inter_tight_bold.ttf) format("truetype");font-weight:700;font-display:swap}
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf4e8,#0c1522);--ink:light-dark(#1d1915,#f2ece2);--muted:light-dark(#6c5f50,#a9b3bf);
+--line:light-dark(#e6d8c2,#233247);--card:light-dark(#fffaf2,#111d2c);
+--purple:#b95ce8;--orange:#ff4400;--sea:#2d8fb2}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 "Inter Tight",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+a{color:inherit}
+img{max-width:100%;display:block}
+svg text{font-family:"Inter Tight",system-ui,sans-serif}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,6vw,64px)}
+h2{font-size:clamp(28px,3.4vw,40px)}
+p{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;font-weight:700;font-size:16px;text-decoration:none;border:1.5px solid currentColor;white-space:nowrap}
+.btn.solid{background:#1d1915;color:#fbf4e8;border-color:#1d1915}
+.btn:focus-visible,.clock a:focus-visible{outline:3px solid var(--purple);outline-offset:3px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.btn.ink{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* hero */
+.hero{background:#cfe9f2;color:#1d1915;padding-bottom:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.top img{height:30px;width:auto}
+.top span{font-size:14px;padding:4px 12px;border-radius:999px;background:#e8d4f5;color:#5d2380}
+.intro{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px 48px;align-items:end;margin-top:clamp(28px,5vw,56px)}
+.intro p{font-size:19px;max-width:32em}
+/* scenes */
+.scene{position:relative;height:clamp(420px,46vw,640px);overflow:hidden}
+.scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero .scene{margin-top:clamp(12px,2vw,24px);margin-inline:calc(-1*max(5vw,16px))}
+/* sticky clock */
+.clock{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.clock .wrap{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px max(5vw,16px)}
+.clock a{flex:none;display:flex;gap:6px;min-height:44px;align-items:center;padding:0 14px;border-radius:999px;text-decoration:none;color:var(--muted);font-size:15px;white-space:nowrap}
+.clock a b{color:var(--ink);font-variant-numeric:tabular-nums}
+.clock a.on{background:var(--ink);color:var(--bg)}
+.clock a.on b{color:var(--bg)}
+/* chapters */
+.ch{position:relative;background:var(--band);color:var(--tx);margin:clamp(20px,3vw,40px) max(2.5vw,12px);border-radius:clamp(20px,2.4vw,32px);overflow:hidden}
+.ch+.ch{margin-top:0}
+/* the day as a thread: one line down the left, a dot and the hour where each scene hangs */
+.timeline{--g:clamp(64px,8vw,120px);position:relative;padding-left:var(--g);padding-block:clamp(20px,3vw,40px)}
+.timeline::before{content:"";position:absolute;left:calc(var(--g)/2 - 2px);top:0;bottom:0;width:4px;border-radius:2px;background:linear-gradient(#ffb27a,#e0a33c 22%,#2d8fb2 42%,#b95ce8 58%,#ff4400 72%,#3a4a7a 92%,#141c33)}
+.timeline .ch{margin:0 max(2.5vw,12px) clamp(20px,3vw,40px) 0}
+.tick{position:relative;height:0}
+.tick::before{content:"";position:absolute;left:calc(var(--g)/-2 - 11px);top:38px;width:22px;height:22px;border-radius:50%;background:var(--dot);box-shadow:0 0 0 5px var(--bg);transition:transform .3s}
+.tick b{position:absolute;left:calc(var(--g)*-1);width:var(--g);top:66px;text-align:center;background:var(--bg);padding-block:3px;font-size:clamp(13px,1.3vw,16px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tick.on::before{transform:scale(1.35)}
+.storyend{padding:clamp(8px,2vw,24px) max(2.5vw,12px) clamp(8px,2vw,24px) 0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:clamp(18px,2.4vw,28px)}
+.storyend .btn{min-height:60px;padding:0 40px;font-size:20px}
+.storytitle{font-size:clamp(30px,4.4vw,52px);margin:0;max-width:16em}
+@media(max-width:600px){.timeline{--g:48px}.tick::before{width:18px;height:18px;left:calc(var(--g)/-2 - 9px)}.tick b{font-size:12px}}
+.restore{margin:6px 0 0;display:flex;align-items:center;gap:16px}
+.restore svg{width:150px;flex:none;height:auto}
+.restore figcaption{font-size:14px;opacity:.75;max-width:16em}
+.restore .t1,.restore .t2,.restore .t3,.restore .t4,.restore .p1{opacity:0}
+.restore .t0,.restore .t1,.restore .t2,.restore .t3,.restore .t4,.restore .p0,.restore .p1{animation-duration:6s;animation-timing-function:steps(1);animation-iteration-count:infinite}
+.restore .t0{animation-name:rt0}.restore .t1{animation-name:rt1}.restore .t2{animation-name:rt2}.restore .t3{animation-name:rt3}.restore .t4{animation-name:rt4}
+.restore .p0{animation-name:rp0}.restore .p1{animation-name:rp1}
+@keyframes rt0{0%{opacity:1}12%,100%{opacity:0}}
+@keyframes rt1{0%,12%{opacity:0}22%{opacity:1}32%,100%{opacity:0}}
+@keyframes rt2{0%,22%{opacity:0}32%{opacity:1}42%,100%{opacity:0}}
+@keyframes rt3{0%,32%{opacity:0}42%{opacity:1}64%,100%{opacity:0}}
+@keyframes rt4{0%,64%{opacity:0}64.01%{opacity:1}92%,100%{opacity:0}}
+@keyframes rp0{0%{opacity:1}74%,100%{opacity:0}}
+@keyframes rp1{0%,74%{opacity:0}74.01%{opacity:1}92%,100%{opacity:0}}
+.restore .sug{opacity:0;animation:rsug 6s ease-out infinite}
+@keyframes rsug{0%,40%{opacity:0}46%,64%{opacity:1}70%,100%{opacity:0}}
+.restore .pick{animation:rpick 6s steps(1) infinite}
+@keyframes rpick{0%,56%{fill:#2a2a2d}56.01%,64%{fill:#b95ce8}100%{fill:#2a2a2d}}
+@media(prefers-reduced-motion:reduce){.restore .sug{opacity:1}}
+.freein{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:24px 48px;align-items:center;padding:clamp(28px,4vw,56px) clamp(20px,4vw,56px)}
+.freein p{margin-top:10px;font-size:19px;max-width:28em}
+.things{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.things li{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:14px}
+.things svg{width:100%;max-width:120px;height:auto}
+.things .yes span{font-weight:700}
+.things .x circle,.things .x path{stroke-dasharray:340;stroke-dashoffset:340;animation:strike 6s ease-out infinite}
+.things .x path{stroke-dasharray:110;stroke-dashoffset:110}
+.things li:nth-child(2) .x circle,.things li:nth-child(2) .x path{animation-delay:.6s}
+.things li:nth-child(3) .x circle,.things li:nth-child(3) .x path{animation-delay:1.2s}
+@keyframes strike{0%{stroke-dashoffset:var(--l,340)}15%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:0}}
+.things .ok{transform-box:fill-box;transform-origin:center;animation:ok2 6s ease-out infinite}
+@keyframes ok2{0%{opacity:1;transform:scale(1)}4%,30%{opacity:0;transform:scale(.4)}40%,100%{opacity:1;transform:scale(1)}}
+@media(max-width:720px){.freein{grid-template-columns:minmax(0,1fr)}.things{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:20px}}
+@media(prefers-reduced-motion:reduce){.things .x circle,.things .x path{stroke-dashoffset:0}}
+.card{position:absolute;left:max(5vw,16px);top:clamp(24px,3vw,40px);width:min(410px,34%);background:var(--cardbg);color:var(--tx);border-radius:24px;padding:24px 26px 26px;box-shadow:0 10px 30px -18px rgba(30,15,0,.5)}
+.when{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.when b{font-size:clamp(34px,3.4vw,44px);letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.when span{font-size:15px;opacity:.75}
+.card h2{font-size:clamp(24px,2.4vw,30px);margin-bottom:10px}
+.card .aside{font-size:14px;opacity:.75;margin-top:12px}
+.pair{margin:4px 0 14px}
+.pair svg{display:block;width:100%;max-width:340px;height:auto;color:inherit}
+.pair figcaption{font-size:14px;opacity:.75;margin-top:4px}
+.pair .ok{opacity:0;transform-box:fill-box;transform-origin:center;animation:ok 4s ease-out infinite}
+@keyframes ok{0%,45%{opacity:0;transform:scale(.4)}55%,90%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+.pair .tap{transform-box:fill-box;transform-origin:center;animation:tap 4s ease-in-out infinite}
+@keyframes tap{0%,30%,44%,100%{transform:scale(1)}37%{transform:scale(.86)}}
+.pair .link{animation:dash 4s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-40}}
+@media(prefers-reduced-motion:reduce){.pair .ok{opacity:1}}
+/* animation, paused until a scene is on screen */
+.scr{opacity:0}
+.scr.s0{opacity:1}
+.anim *{animation-play-state:paused!important}
+.anim.play *{animation-play-state:running!important}
+.n3 .scr{animation:cyc3 7.2s infinite}
+.n2 .scr{animation:cyc2 5.6s infinite}
+.n3 .s1{animation-delay:2.4s}.n3 .s2{animation-delay:4.8s}
+.n4 .scr{animation:cyc4 9.6s infinite}
+.n4 .s1{animation-delay:2.4s}.n4 .s2{animation-delay:4.8s}.n4 .s3{animation-delay:7.2s}
+@keyframes cyc4{0%{opacity:1}22%{opacity:1}25%{opacity:0}97%{opacity:0}100%{opacity:1}}
+.n2 .s1{animation-delay:2.8s}
+@keyframes cyc3{0%{opacity:1}30%{opacity:1}34%{opacity:0}96%{opacity:0}100%{opacity:1}}
+@keyframes cyc2{0%{opacity:1}46%{opacity:1}50%{opacity:0}96%{opacity:0}100%{opacity:1}}
+.waves{animation:drift 7s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translateX(-46px)}}
+.rise{animation:rise 9s ease-out infinite alternate}
+@keyframes rise{from{transform:translateY(70px)}to{transform:translateY(0)}}
+.set{animation:set 10s ease-in infinite alternate}
+@keyframes set{to{transform:translateY(60px)}}
+.reach{animation:reach 5.6s ease-in-out infinite}
+@keyframes reach{0%,18%,70%,100%{transform:translate(0,0)}38%,56%{transform:translate(-60px,40px)}}
+.ripple circle{fill:none;stroke:#fff;stroke-width:5;opacity:0;transform-box:fill-box;transform-origin:center;animation:rip 2.4s ease-out infinite}
+.ripple circle+circle{animation-delay:.5s}
+@keyframes rip{0%{opacity:.9;transform:scale(.4)}80%{opacity:0;transform:scale(2.4)}100%{opacity:0}}
+.steam path{animation:steam 3s ease-in-out infinite}
+.steam path+path{animation-delay:1s}
+@keyframes steam{0%{opacity:0;transform:translateY(10px)}40%{opacity:.8}100%{opacity:0;transform:translateY(-26px)}}
+.glow{animation:tw 3s ease-in-out infinite alternate}
+/* NFC hint: inner arcs light, then outer, hold, fade, pause (NfcHint.kt, 2.1 s) */
+.nfc .arc1{opacity:.2;animation:arc1 2.1s linear infinite}
+.nfc .arc2{opacity:.2;animation:arc2 2.1s linear infinite}
+@keyframes arc1{0%,7%{opacity:.2}21%,71%{opacity:1}86%,100%{opacity:.2}}
+@keyframes arc2{0%,26%{opacity:.2}40%,71%{opacity:1}86%,100%{opacity:.2}}
+.friend{animation:friend 5.6s ease-in-out infinite}
+@keyframes friend{0%,100%{transform:translateX(-70px)}25%,60%{transform:translateX(0)}}
+.chip{animation:chip 5.6s ease-out infinite}
+@keyframes chip{0%,40%{opacity:0;transform:translateY(20px)}55%,85%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-14px)}}
+.twinkle circle{animation:tw 3s ease-in-out infinite alternate}
+.twinkle circle:nth-child(3n){animation-delay:1s}.twinkle circle:nth-child(3n+1){animation-delay:2s}
+@keyframes tw{from{opacity:.25}to{opacity:1}}
+.shimmer path{animation:tw 2.6s ease-in-out infinite alternate}
+.shimmer path:nth-child(2n){animation-delay:1.3s}
+/* after the story */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px 64px}
+ol.steps{list-style:none;margin:24px 0 0;padding:0;counter-reset:s;display:grid;gap:20px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;align-items:start}
+ol.steps li::before{content:counter(s);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--ink);color:var(--bg)}
+ol.steps b,ul.notes b{display:block;font-size:18px;margin-bottom:2px}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:24px;padding:clamp(22px,3vw,36px)}
+ul.notes{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:18px}
+ul.notes li{padding-left:22px;position:relative}
+ul.notes li::before{content:"";position:absolute;left:0;top:.5em;width:10px;height:10px;border-radius:50%;background:var(--orange)}
+.next{padding-block:clamp(20px,3vw,40px)}
+.next .muted{color:var(--muted);margin-top:8px}
+.nextlist{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(16em,1fr));gap:16px}
+.nextlist li{display:flex;gap:14px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:16px 18px}
+.nextlist b{display:block;font-size:18px}
+.coin{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#26a17b;color:#fff;font-weight:700;font-size:22px}
+.coin.contact{background:#b95ce8}
+.coin.lock{background:#ff4400}
+.feedback{background:var(--sea);color:#fff}
+.feedback .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 48px;align-items:center}
+.feedback p{margin-top:10px;max-width:40em;color:#e6f3f8}
+.feedback .btn.solid{background:#fff;color:#123a4c;border-color:#fff}
+footer{font-size:15px;color:var(--muted)}
+footer .wrap{display:flex;justify-content:space-between;gap:16px 32px;flex-wrap:wrap;align-items:center}
+footer img{height:24px;width:auto}
+footer nav{display:flex;gap:20px;flex-wrap:wrap}
+@media(max-width:900px){
+.card{position:static;width:auto;border-radius:0;box-shadow:none;background:transparent;padding:24px max(5vw,16px) 36px}
+.split{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:720px){
+.intro{grid-template-columns:minmax(0,1fr)}
+.feedback .wrap{grid-template-columns:minmax(0,1fr)}
+.scene{height:440px}
+}
+@media(prefers-reduced-motion:reduce){
+.anim *,.anim.play *{animation:none!important}
+.scr.s0{opacity:1}
+}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <div class="top">
+      <img src="img/bitkit.svg" alt="Bitkit">
+      <span>Team test build for Wear OS</span>
+    </div>
+    <div class="intro">
+      <h1>Sofía left her phone at the hotel.</h1>
+      <div>
+        <p>One day on El Salvador’s coast with Bitkit on her wrist. Two coffees, half a surfboard and a sunset, all paid in bitcoin from a watch.</p>
+        <div class="cta">
+          <!-- TODO: replace with the Play internal testing opt-in link once the track exists -->
+          <a class="btn solid" id="join" href="https://github.com/synonymdev/bitkit-android/issues/2105">Join the test</a>
+          <a class="btn" href="#hotel">Follow her day</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="scene anim" data-scene="hero" role="img" aria-label="A wrist with the Bitkit watch over a beach at sunrise, going from the time to a sent payment"></div>
+</header>
+
+<nav class="clock" aria-label="Sofía's day">
+  <div class="wrap">
+    <a href="#hotel"><b>7:30</b>Hotel</a>
+    <a href="#cafe"><b>8:05</b>Café</a>
+    <a href="#surf"><b>11:30</b>Surf</a>
+    <a href="#sunset"><b>17:45</b>Sunset</a>
+    <a href="#night"><b>20:00</b>Back</a>
+    <a href="#you"><b>You</b>Try it</a>
+  </div>
+</nav>
+
+<main>
+<div class="timeline">
+<div class="tick" style="--dot:#ff8a3d" data-for="hotel" aria-hidden="true"><b>7:30</b></div>
+<section class="ch" id="hotel" style="--band:#f4e2c9;--tx:#1d1915;--cardbg:#fffaf2">
+  <div class="scene anim" data-scene="hotel" role="img" aria-label="A hotel room at dawn: the phone stays on its charger on the nightstand while the watch shows Bitkit’s balance screen with the blinking tap-to-pay signal"></div>
+  <div class="card">
+    <div class="when"><b>7:30</b><span>Hotel, El Zonte</span></div>
+    <h2>The phone stays in the room</h2>
+    <figure class="pair anim" aria-label="Pairing: the phone and the watch show the same code, 482 913; Match on the watch, then a check">
+      <svg viewBox="0 0 360 150" role="img" aria-hidden="true">
+        <g transform="translate(40 6)"><rect width="78" height="138" rx="14" fill="#111"/><rect x="5" y="6" width="68" height="126" rx="10" fill="#1c1c1e"/>
+          <text x="39" y="36" text-anchor="middle" font-size="9" fill="#8e8e8e">Pair your watch</text>
+          <text x="39" y="66" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" class="code">482 913</text>
+          <rect x="14" y="104" width="50" height="16" rx="8" fill="#ff4400"/><text x="39" y="115.5" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">PIN</text></g>
+        <path d="M128 75 H232" stroke="currentColor" stroke-opacity=".35" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round" class="link"/>
+        <g transform="translate(180 75)"><g class="ok"><circle r="17" fill="#b95ce8"/><path d="M-7 0 l5 5 l9 -10" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+        <g transform="translate(290 75)"><rect x="-20" y="-72" width="40" height="144" rx="10" fill="#1d1d20"/><circle r="56" fill="#77777c"/><circle r="51" fill="#2a2a2d"/><circle r="47" fill="#000"/>
+          <text y="-6" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" class="code">482 913</text>
+          <g class="tap"><rect x="-22" y="10" width="44" height="17" rx="8.5" fill="#b95ce8"/><text y="22" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">Match</text></g></g>
+      </svg>
+      <figcaption>Same code on both screens, tap Match, enter the PIN. Paired.</figcaption>
+    </figure>
+    <p>Her wallet is on the watch now, ready to pay with a tap. The phone stays on the nightstand.</p>
+  </div>
+</section>
+
+<div class="tick" style="--dot:#e0a33c" data-for="cafe" aria-hidden="true"><b>8:05</b></div>
+<section class="ch" id="cafe" style="--band:#fdf0dc;--tx:#1d1915;--cardbg:#fffaf2">
+  <div class="scene anim" data-scene="cafe" role="img" aria-label="A beach café counter: the watch, showing only the time, taps a payment tag next to a coffee; Bitkit pays at once under the QuickPay limit and shows sent"></div>
+  <div class="card">
+    <div class="when"><b>8:05</b><span>Café on the sand</span></div>
+    <h2>Coffee by the water</h2>
+    <p>Bitkit isn’t even open. She taps the sticker and ₿ 1 000 is paid. The coffee is still hot.</p>
+    <p class="aside">Under her QuickPay limit, no confirmation needed.</p>
+  </div>
+</section>
+
+<div class="tick" style="--dot:#2d8fb2" data-for="surf" aria-hidden="true"><b>11:30</b></div>
+<section class="ch" id="surf" style="--band:#e3f4fa;--tx:#1d1915;--cardbg:#ffffff">
+  <div class="scene anim" data-scene="surf" role="img" aria-label="At the surf rental a friend's phone taps the watch, which shows Receive and then ₿ 50 000 received"></div>
+  <div class="card">
+    <div class="when"><b>11:30</b><span>Surf rental</span></div>
+    <h2>Half a surfboard</h2>
+    <p>Diego owes her half the board. He taps his phone to her wrist: ₿ 50 000, settled.</p>
+  </div>
+</section>
+
+<div class="tick" style="--dot:#b95ce8" data-for="free" aria-hidden="true"></div>
+<section class="ch free" id="free" style="--band:#fbe7c9;--tx:#1d1915">
+  <div class="freein">
+    <div>
+      <h2>Nothing to guard on the beach</h2>
+      <p>No bag to keep an eye on, no phone hidden under a towel. Everything she needs is on her wrist.</p>
+    </div>
+    <ul class="things anim">
+      <li><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M38 44 C38 22 82 22 82 44" fill="none" stroke="#8a5a3a" stroke-width="6"/><path d="M24 44 H96 L88 102 H32Z" fill="#d9a441"/><path d="M27 64 H93 M29 82 H91" stroke="#2d8fb2" stroke-width="7"/><path d="M24 44 H96 L95 52 H25Z" fill="#fff" opacity=".25"/><g class="x"><circle cx="60" cy="60" r="52" fill="none" stroke="#ff4400" stroke-width="6"/><path d="M23 97 L97 23" stroke="#ff4400" stroke-width="6" stroke-linecap="round"/></g></svg><span>No bag</span></li>
+      <li><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="46" y="20" width="34" height="62" rx="7" fill="#111" transform="rotate(14 63 51)"/><path d="M14 58 H106 L100 104 H20Z" fill="#fff"/><path d="M15 66 H105 M17 82 H103 M19 98 H101" stroke="#ff4400" stroke-width="8"/><path d="M14 58 H106" stroke="#000" stroke-opacity=".08" stroke-width="3"/><g class="x"><circle cx="60" cy="60" r="52" fill="none" stroke="#ff4400" stroke-width="6"/><path d="M23 97 L97 23" stroke="#ff4400" stroke-width="6" stroke-linecap="round"/></g></svg><span>No phone under the towel</span></li>
+      <li><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="30" y="34" width="62" height="34" rx="4" fill="#8fc79a" transform="rotate(-10 61 51)"/><rect x="22" y="50" width="76" height="50" rx="10" fill="#8a5a3a"/><rect x="70" y="64" width="28" height="20" rx="6" fill="#73492d"/><circle cx="80" cy="74" r="4" fill="#e3c9a5"/><g class="x"><circle cx="60" cy="60" r="52" fill="none" stroke="#ff4400" stroke-width="6"/><path d="M23 97 L97 23" stroke="#ff4400" stroke-width="6" stroke-linecap="round"/></g></svg><span>No wallet in the sand</span></li>
+      <li class="yes"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="44" y="6" width="32" height="108" rx="10" fill="#1d1d20"/><circle cx="60" cy="60" r="38" fill="#77777c"/><circle cx="60" cy="60" r="34" fill="#2a2a2d"/><circle cx="60" cy="60" r="31" fill="#000"/><image href="img/bitkit.svg" x="36" y="53" width="48" height="14"/><g class="ok"><circle cx="92" cy="28" r="15" fill="#b95ce8"/><path d="M85 28 l5 5 l9 -10" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span>Just the watch</span></li>
+    </ul>
+  </div>
+</section>
+
+<div class="tick" style="--dot:#ff4400" data-for="sunset" aria-hidden="true"><b>17:45</b></div>
+<section class="ch" id="sunset" style="--band:#3b2547;--tx:#fbefe6;--cardbg:#2a1b34">
+  <div class="scene anim" data-scene="sunset" role="img" aria-label="Sunset over the sea with palms, the watch scrolling the day's activity"></div>
+  <div class="card">
+    <div class="when"><b>17:45</b><span>Sunset</span></div>
+    <h2>Receipts with the sunset</h2>
+    <p>Last light. She scrolls back through the day: two coffees and Diego’s half, each with its time, fee and note.</p>
+  </div>
+</section>
+
+<div class="tick" style="--dot:#3a4a7a" data-for="night" aria-hidden="true"><b>20:00</b></div>
+<section class="ch" id="night" style="--band:#141c33;--tx:#eef0f7;--cardbg:#1d2744">
+  <div class="scene anim" data-scene="night" role="img" aria-label="Back in the hotel room at night, the phone is waiting on the nightstand with the same wallet"></div>
+  <div class="card">
+    <div class="when"><b>20:00</b><span>Back at the hotel</span></div>
+    <h2>Same wallet, all day</h2>
+    <p>The phone is right where she left it, and it holds the same wallet the watch spent from all day.</p>
+  </div>
+</section>
+<div class="storyend">
+  <h2 class="storytitle">Leave your phone at the hotel.</h2>
+  <!-- TODO: same Play internal testing opt-in link as #join -->
+  <a class="btn ink" id="join3" href="https://github.com/synonymdev/bitkit-android/issues/2105">Join the internal test</a>
+</div>
+
+</div>
+
+<section class="band" id="you">
+  <div class="wrap split">
+    <div>
+      <h2>Your turn</h2>
+      <ol class="steps">
+        <li><div><b>Join the test</b>Open the testing link with the Google account the team added, then update Bitkit on your phone.</div></li>
+        <li><div><b>Install on the watch</b>The phone notices your watch and offers to install Bitkit on it.</div></li>
+        <li><div><b>Pair</b><figure class="pair anim" aria-label="Pairing: the phone and the watch show the same code, 482 913; Match on the watch, then a check">
+      <svg viewBox="0 0 360 150" role="img" aria-hidden="true">
+        <g transform="translate(40 6)"><rect width="78" height="138" rx="14" fill="#111"/><rect x="5" y="6" width="68" height="126" rx="10" fill="#1c1c1e"/>
+          <text x="39" y="36" text-anchor="middle" font-size="9" fill="#8e8e8e">Pair your watch</text>
+          <text x="39" y="66" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" class="code">482 913</text>
+          <rect x="14" y="104" width="50" height="16" rx="8" fill="#ff4400"/><text x="39" y="115.5" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">PIN</text></g>
+        <path d="M128 75 H232" stroke="currentColor" stroke-opacity=".35" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round" class="link"/>
+        <g transform="translate(180 75)"><g class="ok"><circle r="17" fill="#b95ce8"/><path d="M-7 0 l5 5 l9 -10" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+        <g transform="translate(290 75)"><rect x="-20" y="-72" width="40" height="144" rx="10" fill="#1d1d20"/><circle r="56" fill="#77777c"/><circle r="51" fill="#2a2a2d"/><circle r="47" fill="#000"/>
+          <text y="-6" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" class="code">482 913</text>
+          <g class="tap"><rect x="-22" y="10" width="44" height="17" rx="8.5" fill="#b95ce8"/><text y="22" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">Match</text></g></g>
+      </svg>
+      <figcaption>Same code on both screens, tap Match, enter the PIN. The wallet goes to the watch encrypted.</figcaption>
+    </figure></div></li>
+        <li><div><b>Or restore on the watch</b><figure class="restore anim" aria-label="Restoring on the watch: typing s, u, n shows the words sun, sunny and sunset; tapping sunset fills word 3 and moves to 4 of 12">
+      <svg viewBox="0 0 170 160" aria-hidden="true">
+        <g transform="translate(85 80)"><rect x="-26" y="-80" width="52" height="160" rx="12" fill="#1d1d20"/><circle r="74" fill="#77777c"/><circle r="68" fill="#2a2a2d"/><circle r="63" fill="#000"/>
+          <rect x="-44" y="-38" width="88" height="22" rx="11" fill="#1c1c1e" stroke="#3a3a3a"/>
+          <text class="t0" x="-34" y="-23" font-size="10" fill="#636366">Word 3</text>
+          <text class="t1" x="-34" y="-23" font-size="11" fill="#fff">s</text>
+          <text class="t2" x="-34" y="-23" font-size="11" fill="#fff">su</text>
+          <text class="t3" x="-34" y="-23" font-size="11" fill="#fff">sun</text>
+          <text class="t4" x="-34" y="-23" font-size="11" fill="#fff" font-weight="700">sunset</text>
+          <g class="sug" font-size="9" text-anchor="middle" fill="#fff">
+            <rect x="-48" y="-8" width="28" height="18" rx="9" fill="#2a2a2d"/><text x="-34" y="4">sun</text>
+            <rect x="-17" y="-8" width="34" height="18" rx="9" fill="#2a2a2d"/><text x="0" y="4">sunny</text>
+            <rect class="pick" x="20" y="-8" width="38" height="18" rx="9" fill="#2a2a2d"/><text x="39" y="4">sunset</text>
+          </g>
+          <rect x="-24" y="30" width="48" height="22" rx="11" fill="#b95ce8"/>
+          <text class="p0" y="45" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">3/12</text>
+          <text class="p1" y="45" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">4/12</text>
+        </g>
+      </svg>
+      <figcaption>One word at a time, with the wordlist suggesting as you type.</figcaption>
+    </figure></div></li>
+      </ol>
+      <div class="cta">
+        <!-- TODO: same Play internal testing opt-in link as #join -->
+        <a class="btn ink" id="join2" href="https://github.com/synonymdev/bitkit-android/issues/2105">Join the internal test</a>
+      </div>
+    </div>
+    <div class="panel" id="notes">
+      <h2>Before you go</h2>
+      <ul class="notes">
+        <li><b>It’s a test build</b>For the team, via Play’s internal testing. Alpha software: try it at your own risk.</li>
+        <li><b>Paying needs internet</b>Away from the phone, the watch needs its own connection: Wi‑Fi or an LTE watch.</li>
+        <li><b>No live sync yet</b>Notes and tags made on the phone don’t show on the watch.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band next" id="next">
+  <div class="wrap">
+    <h2>If it graduates</h2>
+    <p class="muted">What could come next, once the test turns into a release.</p>
+    <ul class="nextlist">
+      <li><span class="coin" aria-hidden="true">₮</span><div><b>USDT</b>Pay and get paid in dollars from the watch.</div></li>
+      <li><span class="coin contact" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="8.5" r="4" fill="#fff"/><path d="M4 20c1-4.2 4.2-6.2 8-6.2s7 2 8 6.2z" fill="#fff"/></svg></span><div><b>Pay contacts with Paykit</b>Pick a friend on the watch and pay them, no sticker or tap needed.</div></li>
+      <li><span class="coin lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 11V8a4 4 0 0 1 8 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><rect x="5" y="11" width="14" height="10" rx="2.5" fill="#fff"/><circle cx="12" cy="16" r="1.8" fill="#ff4400"/></svg></span><div><b>Unlock physical experiences with Locks</b>Pay from the wrist to open what’s locked: a locker, a rental, an entry.</div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band feedback" id="feedback">
+  <div class="wrap">
+    <div>
+      <h2>Tried it on the beach?</h2>
+      <p>Tell us what worked and what didn’t in a comment on the GitHub issue. Your watch model and a screenshot help a lot.</p>
+    </div>
+    <div class="cta" style="margin-top:0">
+      <a class="btn solid" href="https://github.com/synonymdev/bitkit-android/issues/2105#new_comment_field">Leave a comment</a>
+      <a class="btn" href="https://vibes.pubky.app">More vibes</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="band">
+  <div class="wrap">
+    <img src="img/bitkit.svg" alt="Bitkit">
+    <nav aria-label="Footer">
+      <a href="https://bitkit.to">bitkit.to</a>
+      <a href="https://github.com/synonymdev/bitkit-android">Source on GitHub</a>
+      <a href="https://vibes.pubky.app">vibes.pubky.app</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+{
+const SK='#c68a5c',SKD='#9c643c',SKL='#dca57c';
+const sky=(id,a,b)=>`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+
+/* Sofía's forearm comes in from the lower right; the watch face stays upright so the screen reads */
+const arm=(id,x,y,ang,screens,cls='')=>{
+  const face=i=>`<g class="scr s${i}"><circle r="100" fill="#000"/><path d="M-62 62 A88 88 0 1 1 62 62" stroke="#2a2a2d" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M-62 62 A88 88 0 0 1 -80 -30" stroke="#8fd3e8" stroke-width="7" fill="none" stroke-linecap="round"/><text y="-30" text-anchor="middle" font-size="17" fill="#9a9aa0">Sat 29</text><text y="28" text-anchor="middle" font-size="62" font-weight="700" fill="#fff">8:04</text><text y="62" text-anchor="middle" font-size="15" fill="#8fd3e8">29°  sunny</text></g>`;
+  /* the app's Balance page as BalancePage.kt draws it: fiat above, bitcoin large, the NFC hint and page dots below */
+  const home=i=>`<g class="scr s${i}"><circle r="100" fill="#000"/><text x="-62" y="-20" font-size="15" fill="#8e8e8e">$ 28.31</text><text x="-64" y="20" font-size="38" font-weight="700"><tspan fill="#8e8e8e">₿</tspan><tspan fill="#fff" dx="6">47 988</tspan></text><g class="nfc" transform="translate(-14.4 46) scale(1.8)" fill="#fff" fill-opacity=".64"><path d="M8,10C9.105,10 10,9.105 10,8C10,6.895 9.105,6 8,6C6.895,6 6,6.895 6,8C6,9.105 6.895,10 8,10Z" opacity=".2"/><path fill-rule="evenodd" d="M8,6.5C7.172,6.5 6.5,7.172 6.5,8C6.5,8.828 7.172,9.5 8,9.5C8.828,9.5 9.5,8.828 9.5,8C9.5,7.172 8.828,6.5 8,6.5ZM5.5,8C5.5,6.619 6.619,5.5 8,5.5C9.381,5.5 10.5,6.619 10.5,8C10.5,9.381 9.381,10.5 8,10.5C6.619,10.5 5.5,9.381 5.5,8Z"/><g class="arc1"><path fill-rule="evenodd" d="M5.172,4.463C5.367,4.659 5.367,4.975 5.171,5.17C4.8,5.541 4.505,5.982 4.303,6.468C4.102,6.953 3.999,7.473 3.999,7.998C3.999,8.524 4.102,9.044 4.303,9.529C4.505,10.014 4.8,10.455 5.171,10.826C5.367,11.022 5.367,11.338 5.172,11.534C4.977,11.729 4.66,11.729 4.465,11.534C4,11.07 3.631,10.519 3.38,9.912C3.128,9.306 2.999,8.655 2.999,7.998C2.999,7.342 3.128,6.691 3.38,6.084C3.631,5.478 4,4.927 4.465,4.463C4.66,4.267 4.977,4.268 5.172,4.463Z"/><path fill-rule="evenodd" d="M10.828,4.463C11.023,4.268 11.34,4.267 11.535,4.463C12,4.927 12.369,5.478 12.621,6.084C12.872,6.691 13.002,7.342 13.002,7.998C13.002,8.655 12.872,9.306 12.621,9.912C12.369,10.519 12,11.07 11.535,11.534C11.34,11.729 11.023,11.729 10.828,11.534C10.633,11.338 10.633,11.022 10.829,10.826C11.201,10.455 11.496,10.014 11.697,9.529C11.898,9.044 12.002,8.524 12.002,7.998C12.002,7.473 11.898,6.953 11.697,6.468C11.496,5.982 11.201,5.541 10.829,5.17C10.633,4.975 10.633,4.659 10.828,4.463Z"/></g><g class="arc2"><path fill-rule="evenodd" d="M3.404,2.696C3.599,2.891 3.599,3.208 3.404,3.403C2.799,4.006 2.32,4.722 1.993,5.511C1.666,6.299 1.498,7.145 1.498,7.999C1.498,8.852 1.666,9.698 1.993,10.486C2.32,11.275 2.799,11.991 3.404,12.594C3.599,12.79 3.599,13.106 3.404,13.302C3.209,13.497 2.892,13.497 2.697,13.302C2,12.606 1.447,11.779 1.069,10.869C0.692,9.959 0.498,8.984 0.498,7.999C0.498,7.013 0.692,6.038 1.069,5.128C1.447,4.218 2,3.391 2.697,2.695C2.892,2.5 3.209,2.5 3.404,2.696Z"/><path fill-rule="evenodd" d="M12.596,2.696C12.791,2.5 13.108,2.5 13.303,2.695C14,3.391 14.553,4.218 14.931,5.128C15.308,6.038 15.502,7.013 15.502,7.999C15.502,8.984 15.308,9.959 14.931,10.869C14.553,11.779 14,12.606 13.303,13.302C13.108,13.497 12.791,13.497 12.596,13.302C12.401,13.106 12.401,12.79 12.597,12.594C13.201,11.991 13.68,11.275 14.007,10.486C14.334,9.698 14.502,8.852 14.502,7.999C14.502,7.145 14.334,6.299 14.007,5.511C13.68,4.722 13.201,4.006 12.597,3.403C12.401,3.208 12.401,2.891 12.596,2.696Z"/></g></g><g fill="#fff"><circle cx="-12" cy="86" r="2.6"/><circle cx="-4" cy="86" r="2.6" opacity=".35"/><circle cx="4" cy="86" r="2.6" opacity=".35"/><circle cx="12" cy="86" r="2.6" opacity=".35"/></g></g>`;
+  const imgs=screens.map((n,i)=>n==='home'?home(i):n==='face'?face(i):`<image class="scr s${i}" href="img/${n}.png" x="-100" y="-100" width="200" height="200" clip-path="url(#w${id})"/>`).join('');
+  return `<g class="${cls}"><g transform="translate(${x} ${y}) rotate(${ang})">
+    <path d="M-70 -84 L800 -128 L800 128 L-70 84Z" fill="${SK}"/>
+    <path d="M-70 16 L800 30 L800 128 L-70 84Z" fill="#000" opacity=".14"/>
+    <path d="M-70 -84 L800 -128 L800 -106 L-70 -70Z" fill="#fff" opacity=".14"/>
+    <rect x="-300" y="-92" width="230" height="184" rx="80" fill="${SK}"/>
+    <rect x="-300" y="10" width="230" height="82" rx="40" fill="#000" opacity=".1"/>
+    <ellipse cx="-160" cy="-88" rx="84" ry="32" fill="${SKL}"/>
+    <path d="M-276 -30 h36 M-280 12 h40 M-276 52 h36" stroke="${SKD}" stroke-width="6" stroke-linecap="round"/>
+    <rect x="-66" y="-96" width="132" height="192" rx="10" fill="#1d1d20"/>
+  </g>
+  <g transform="translate(${x} ${y})" class="n${screens.length}">
+    <clipPath id="w${id}"><circle r="100"/></clipPath>
+    <circle r="122" cx="10" cy="14" fill="#000" opacity=".18"/>
+    <rect x="112" y="-22" width="20" height="44" rx="6" fill="#77777c"/>
+    <circle r="120" fill="#77777c"/><circle r="113" fill="#2a2a2d"/><circle r="104" fill="#000"/>
+    ${imgs}
+    <path d="M-92 -58 A108 108 0 0 1 58 -92" stroke="#fff" stroke-opacity=".35" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </g></g>`;
+};
+const ripple=(x,y)=>`<g class="ripple" transform="translate(${x} ${y})"><circle r="44"/><circle r="44"/></g>`;
+const frond=`<path id="frond" d="M0 0 C 40 -30 110 -36 170 -8 C 120 -16 60 -8 0 0 Z"/>`;
+const palm=(x,y,h,c,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><path d="M-8 0 C -14 -${h*.4} -20 -${h*.75} 10 -${h} L22 -${h-4} C -4 -${h*.72} 4 -${h*.4} 8 0Z"/><g transform="translate(16 -${h})"><use href="#frond" transform="rotate(-12)"/><use href="#frond" transform="rotate(22)"/><use href="#frond" transform="scale(-1 1) rotate(-14)"/><use href="#frond" transform="scale(-1 1) rotate(24)"/><use href="#frond" transform="rotate(-50) scale(.8)"/><use href="#frond" transform="scale(-1 1) rotate(-54) scale(.8)"/></g></g>`;
+const waves=(y,c,o)=>`<g class="waves" stroke="${c}" stroke-opacity="${o}" stroke-width="3" stroke-linecap="round" fill="none"><path d="M80 ${y+20} h110 M330 ${y+44} h150 M620 ${y+26} h80 M880 ${y+52} h130 M1100 ${y+30} h120 M40 ${y+86} h170 M440 ${y+96} h120 M760 ${y+82} h160"/></g>`;
+const beach=(seaY,sandY,sa,sb)=>`<rect y="${seaY}" width="1200" height="${sandY-seaY+20}" fill="url(#sea)"/>${waves(seaY,'#fff',.45)}
+  <path d="M0 ${sandY} C 260 ${sandY-20} 520 ${sandY-24} 760 ${sandY-10} C 960 ${sandY} 1080 ${sandY-6} 1200 ${sandY-16} L1200 600 L0 600Z" fill="${sa}"/>
+  <path d="M0 ${sandY} C 260 ${sandY-20} 520 ${sandY-24} 760 ${sandY-10} C 960 ${sandY} 1080 ${sandY-6} 1200 ${sandY-16}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="5"/>
+  <path d="M0 ${sandY+80} C 300 ${sandY+66} 560 ${sandY+72} 800 ${sandY+88} C 1000 ${sandY+100} 1120 ${sandY+90} 1200 ${sandY+80} L1200 600 L0 600Z" fill="${sb}"/>`;
+const board=(x,y,r,c)=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 0 C -26 -60 -22 -150 0 -200 C 22 -150 26 -60 0 0Z" fill="#fff"/><path d="M-6 -6 C -18 -60 -16 -140 0 -190 L0 -6Z" fill="#000" fill-opacity=".07"/><path d="M-16 -110 C -6 -106 6 -106 16 -110 L17 -96 C 6 -92 -6 -92 -17 -96Z" fill="${c}"/></g>`;
+const stand=(x,y,lit)=>`<g transform="translate(${x} ${y})">
+  <rect x="-6" y="0" width="232" height="18" rx="6" fill="#9a6a43"/><rect width="220" height="150" y="14" fill="#b07a4f"/><rect x="14" y="40" width="192" height="44" rx="6" fill="#9a6a43"/><rect x="14" y="98" width="192" height="44" rx="6" fill="#9a6a43"/><circle cx="110" cy="62" r="6" fill="#e3c9a5"/><circle cx="110" cy="120" r="6" fill="#e3c9a5"/>
+  <rect x="174" y="-62" width="14" height="62" fill="#7b5a3c"/><ellipse cx="181" cy="0" rx="26" ry="6" fill="#7b5a3c"/>
+  <path d="M146 -62 L216 -62 L204 -118 L158 -118Z" fill="${lit?'#ffe2a6':'#f6ecdc'}" class="${lit?'glow':''}"/>
+  ${lit?'<ellipse cx="181" cy="-40" rx="80" ry="60" fill="#ffd98a" opacity=".14"/>':''}
+  <path d="M38 0 L82 0 L76 -20 L44 -20Z" fill="#3a3d42"/>
+  <g transform="translate(32 -128)"><rect width="56" height="108" rx="10" fill="#111"/><rect x="5" y="8" width="46" height="92" rx="5" fill="${lit?'#1c1c1e':'#0b0b0c'}"/>${lit?'<circle cx="28" cy="40" r="11" fill="#ff4400"/><rect x="12" y="62" width="32" height="7" rx="3.5" fill="#fff" opacity=".8"/><rect x="16" y="74" width="24" height="5" rx="2.5" fill="#fff" opacity=".4"/>':'<rect x="20" y="86" width="16" height="4" rx="2" fill="#5fd17a" opacity=".8"/>'}</g></g>`;
+
+const S={
+hero:()=>`<defs>${sky('sky','#cfe9f2','#fbe3c6')}${sky('sea','#2d8fb2','#5fb3cf')}${frond}</defs>
+  <rect width="1200" height="320" fill="url(#sky)"/>
+  <g class="rise"><circle cx="300" cy="300" r="80" fill="#ff4400"/></g>
+  <path d="M0 300 C 90 250 170 230 270 248 C 360 262 420 286 520 300Z" fill="#a9c6c4"/><path d="M960 300 C 1040 266 1120 258 1200 262 L1200 300Z" fill="#a9c6c4"/>
+  ${beach(298,440,'#f1dfc0','#e6cfa8')}
+  ${palm(130,600,330,'#2f6b4f')}
+  ${board(1060,520,-10,'#ff4400')}${board(1120,530,8,'#b95ce8')}
+  ${arm('h',700,330,32,['face','sent'])}`,
+hotel:()=>`<defs>${sky('win','#ffd7ad','#bfe3f0')}${sky('sea','#3a93b2','#6fb8d0')}</defs>
+  <rect width="1200" height="600" fill="#f4e2c9"/>
+  <rect y="470" width="1200" height="130" fill="#e3c9a5"/>
+  <g transform="translate(450 40) scale(.82)"><rect width="420" height="330" rx="8" fill="#fff"/><svg x="14" y="14" width="392" height="302" viewBox="0 0 392 302"><rect width="392" height="302" fill="url(#win)"/><g class="rise"><circle cx="250" cy="200" r="46" fill="#ff4400"/></g><rect y="196" width="392" height="106" fill="url(#sea)"/><path d="M30 226 h60 M150 244 h80 M280 230 h70 M60 270 h90" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/></svg><rect x="203" y="14" width="14" height="302" fill="#fff"/></g>
+  ${stand(420,340,false)}
+  <rect x="0" y="470" width="1200" height="6" fill="#000" opacity=".06"/>
+  ${arm('t',820,400,40,['home'])}`,
+cafe:()=>`<defs>${sky('sky','#bfe6f5','#fbefdc')}${sky('sea','#2d8fb2','#62b5d1')}${frond}</defs>
+  <rect width="1200" height="600" fill="url(#sky)"/>
+  ${beach(250,330,'#f1dfc0','#e6cfa8')}
+  ${palm(1080,360,260,'#2f6b4f',.9)}
+  <path d="M-20 150 L300 40 L620 150Z" fill="#d9a441"/><path d="M-20 150 L300 40 L620 150" fill="none" stroke="#b98522" stroke-width="6"/><path d="M40 130 L300 52 M120 140 L300 60 M480 140 L300 60 M560 130 L300 52" stroke="#c38f2c" stroke-width="4"/>
+  <rect x="40" y="150" width="16" height="200" fill="#7b4e2e"/><rect x="540" y="150" width="16" height="200" fill="#7b4e2e"/>
+  <rect x="-10" y="360" width="760" height="260" fill="#8a5a3a"/><rect x="-10" y="336" width="780" height="34" rx="6" fill="#b07a4f"/><rect x="-10" y="336" width="780" height="8" rx="4" fill="#fff" opacity=".2"/>
+  <path d="M0 420 H750 M0 490 H750 M0 560 H750" stroke="#73492d" stroke-width="4"/>
+  <g transform="translate(470 336)"><ellipse cx="0" cy="0" rx="58" ry="10" fill="#000" opacity=".12"/><path d="M-36 -64 h72 l-8 62 h-56z" fill="#fff"/><path d="M36 -50 c22 0 22 30 -4 30" fill="none" stroke="#fff" stroke-width="9"/><rect x="-36" y="-64" width="72" height="10" fill="#6b3f22"/>
+    <g class="steam" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"><path d="M-12 -76 c-10 -14 10 -22 0 -40"/><path d="M12 -76 c-10 -14 10 -22 0 -40"/></g></g>
+  <g transform="translate(610 350)"><ellipse rx="44" ry="13" fill="#ff4400"/><path d="M-8 -3 a10 10 0 0 1 0 6 M2 -6 a18 18 0 0 1 0 12 M12 -9 a26 26 0 0 1 0 18" stroke="#fff" stroke-width="3" fill="none" transform="scale(1 .4)"/></g>
+  ${ripple(610,346)}
+  <g class="reach">${arm('c',770,240,36,['face','sent'])}</g>`,
+surf:()=>`<defs>${sky('sky','#7fcbeb','#dff3f9')}${sky('sea','#1f86ad','#4fb0d3')}${frond}</defs>
+  <rect width="1200" height="600" fill="url(#sky)"/>
+  <circle cx="1040" cy="90" r="46" fill="#ffd24a"/>
+  ${beach(230,380,'#f3e2c4','#e8d2ad')}
+  <path d="M200 290 c30 -26 60 -26 90 0" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".8"/><path d="M820 270 c40 -30 80 -30 120 0" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".8"/>
+  ${board(960,540,-6,'#ff4400')}${board(1020,546,4,'#2d8fb2')}${board(1080,540,12,'#b95ce8')}
+  <rect x="920" y="400" width="200" height="12" rx="6" fill="#7b4e2e"/>
+  <g class="friend"><path d="M-40 560 L360 380 L410 440 L10 640Z" fill="#8d5b3a"/><path d="M-40 560 L360 380 L372 394 L-30 576Z" fill="#fff" opacity=".12"/>
+    <g transform="translate(430 330) rotate(-24)"><rect x="-50" y="-100" width="100" height="200" rx="16" fill="#111"/><rect x="-43" y="-90" width="86" height="180" rx="10" fill="#1c1c1e"/><circle cy="-34" r="16" fill="#ff4400"/><rect x="-28" y="0" width="56" height="10" rx="5" fill="#fff" opacity=".85"/><rect x="-22" y="18" width="44" height="7" rx="3.5" fill="#fff" opacity=".4"/><rect x="-30" y="52" width="60" height="22" rx="11" fill="#ff4400"/></g>
+    <rect x="356" y="350" width="110" height="80" rx="38" fill="#8d5b3a" transform="rotate(-24 410 390)"/></g>
+  ${ripple(640,320)}
+  ${arm('s',660,320,38,['receive','qr-loading','detail-received'])}
+  <g class="chip"><rect x="560" y="150" width="200" height="50" rx="25" fill="#b95ce8"/><text x="660" y="183" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">+ ₿ 50 000</text></g>`,
+sunset:()=>`<defs>${sky('sky','#ffd08a','#c2547a')}${sky('sea','#5b3566','#2a1b3a')}${frond}</defs>
+  <rect width="1200" height="600" fill="url(#sky)"/>
+  <g class="set"><circle cx="530" cy="290" r="100" fill="#ff4400"/></g>
+  <rect y="300" width="1200" height="300" fill="url(#sea)"/>
+  <g class="shimmer" stroke="#ffb066" stroke-width="5" stroke-linecap="round"><path d="M470 330 h120"/><path d="M490 360 h80"/><path d="M450 392 h160"/><path d="M500 426 h60"/><path d="M480 462 h100"/></g>
+  <path d="M0 520 C 300 500 600 510 1200 490 L1200 600 L0 600Z" fill="#24142c"/>
+  ${palm(80,560,360,'#24142c')}${palm(1080,560,300,'#24142c',.9)}${palm(1160,570,240,'#24142c',.8)}
+  ${arm('u',740,330,34,['activity','detail-sent'])}`,
+night:()=>`<defs>${sky('win','#0d1730','#2a355a')}</defs>
+  <rect width="1200" height="600" fill="#1b2340"/>
+  <rect y="470" width="1200" height="130" fill="#141a30"/>
+  <g transform="translate(450 40) scale(.82)"><rect width="420" height="330" rx="8" fill="#2c3658"/><svg x="14" y="14" width="392" height="302" viewBox="0 0 392 302"><rect width="392" height="302" fill="url(#win)"/><circle cx="290" cy="80" r="34" fill="#f1e6cf"/><circle cx="304" cy="70" r="30" fill="#18223f"/>
+    <g class="twinkle" fill="#fff"><circle cx="60" cy="50" r="2.5"/><circle cx="120" cy="100" r="2"/><circle cx="180" cy="40" r="3"/><circle cx="220" cy="130" r="2"/><circle cx="90" cy="160" r="2.5"/><circle cx="340" cy="160" r="2"/><circle cx="30" cy="120" r="2"/></g>
+    <rect y="210" width="392" height="92" fill="#16304a"/><path d="M40 240 h60 M160 256 h80 M290 242 h60" stroke="#f1e6cf" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></svg><rect x="203" y="14" width="14" height="302" fill="#2c3658"/></g>
+  ${stand(420,340,true)}
+  ${arm('n',820,400,40,['tile'])}`
+};
+
+/* on narrow screens each scene keeps its own focus (the watch and what it touches) in view */
+const FOCUS={hero:650,hotel:720,cafe:720,surf:590,sunset:650,night:720};
+const fit=el=>{const svg=el.firstElementChild;if(!svg)return;const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
+  const vis=Math.min(1200,600*W/H),cx=FOCUS[el.dataset.scene]??600,x=Math.max(0,Math.min(1200-vis,cx-vis/2));
+  svg.setAttribute('viewBox',`${x} 0 ${vis} 600`);};
+const ro=new ResizeObserver(es=>{for(const e of es)fit(e.target)});
+for(const el of document.querySelectorAll('[data-scene]')){
+  const f=S[el.dataset.scene];
+  if(f){const k=el.dataset.scene,body=f().replace(/id="(sky|sea|win)"/g,`id="$1-${k}"`).replace(/url\(#(sky|sea|win)\)/g,`url(#$1-${k})`);
+    el.innerHTML=`<svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${body}</svg>`;fit(el);ro.observe(el);}
+}
+
+/* play a scene only while it is on screen; light up the matching hour in the clock bar */
+const links=[...document.querySelectorAll('.clock a')];
+const io=new IntersectionObserver(es=>{for(const e of es)e.target.classList.toggle('play',e.isIntersecting)},{threshold:.25});
+document.querySelectorAll('.anim').forEach(a=>io.observe(a));
+const bar=document.querySelector('.clock .wrap');
+const io2=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;
+  for(const t of document.querySelectorAll('.tick'))t.classList.toggle('on',t.dataset.for===e.target.id);
+  for(const l of links){const on=l.getAttribute('href')==='#'+e.target.id;l.classList.toggle('on',on);if(on)bar.scrollTo({left:l.offsetLeft-24,behavior:'smooth'})}}},{rootMargin:'-45% 0px -50% 0px'});
+document.querySelectorAll('.ch,#you').forEach(s=>io2.observe(s));
+}
+</script>
+</body>
+</html>
