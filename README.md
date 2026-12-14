@@ -7,4 +7,4 @@ Landing page for the Bitkit Wear OS test build (the "Bitkit Watch" vibe): one be
 - Font: Inter Tight, under the SIL Open Font License 1.1.
 - Feedback goes to [synonymdev/bitkit-android#2105](https://github.com/synonymdev/bitkit-android/issues/2105).
 
-TODO: replace the three "Join" links with the Play internal testing opt-in link once the track exists.
+TODO: the three "Internal test available soon" buttons are disabled. Turn them into links to the Play internal testing opt-in once the track exists.
